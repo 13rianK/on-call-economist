@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Environment
+.env
+.venv
+env/
+venv/
+
+# FRED API key (never commit this)
+*.key
+fred_api_key.txt
+
+# Data files (generated at runtime)
+*.json
+!package.json
+*.csv
+
+# Chart outputs (generated at runtime)
+/tmp/
+*.png
+!examples/*.png
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
