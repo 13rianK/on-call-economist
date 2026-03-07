@@ -227,3 +227,117 @@ Pull: CSUSHPINSA, MORTGAGE30US, HOUST, PERMIT, MSPUS, EXHOSLUSM495S
 
 ### Dollar & Trade
 Pull: DTWEXBGS, BOPGSTB, DEXUSEU, BAMLH0A0HYM2
+
+### Consumer Health Dashboard
+Pull: UMCSENT, RSAFS, DRCCLACBS, CIVPART, CES0500000003, BUSLOANS
+
+### Credit & Financial Stress
+Pull: BAMLH0A0HYM2, STLFSI4, DRSFRMACBS, DRCCLACBS, BUSLOANS, M2SL
+
+### Full Yield Curve Snapshot
+Pull: DGS1MO, DGS3MO, DGS6MO, DGS1, DGS2, DGS5, DGS10, DGS20, DGS30
+(Use `--chart-type yield-curve` in fred_chart.py for the curve visualization)
+
+---
+
+## Series Aliases (Colloquial → FRED Series)
+
+Use these mappings when a user asks about a topic by its common name rather than
+the FRED series ID. This section bridges everyday language to the right data.
+
+### Inflation aliases
+| What user says | FRED Series | Notes |
+|---|---|---|
+| "inflation" / "CPI" | CPIAUCSL | Headline CPI — what the media reports |
+| "core inflation" | CPILFESL | Strips food and energy |
+| "Fed's preferred inflation" / "core PCE" | PCEPILFE | Fed's 2% target is on this series |
+| "PCE inflation" | PCEPI | Broader than CPI, different methodology |
+| "inflation expectations" | T10YIE, MICH | Bond market (T10YIE) vs surveys (MICH) |
+| "producer prices" / "PPI" | PPIFIS | Upstream; leads CPI by ~1-2 months |
+| "median inflation" | MEDCPIM158SFRBCLE | Cleveland Fed; less distorted by outliers |
+
+### Labor market aliases
+| What user says | FRED Series | Notes |
+|---|---|---|
+| "jobs report" / "payrolls" | PAYEMS, UNRATE, CES0500000003 | Full employment situation trio |
+| "unemployment rate" | UNRATE | U-3; headline unemployment |
+| "real unemployment" / "broad unemployment" | U6RATE | Includes underemployed + discouraged |
+| "job openings" / "JOLTS" | JTSJOL | Demand side of labor market |
+| "quits rate" | JTSQUR | Best measure of worker confidence |
+| "wage growth" | CES0500000003 | Average hourly earnings — watch YoY% |
+| "labor force participation" | CIVPART | Who's in the workforce |
+| "prime-age employment" | LNS12300060 | Strips demographic aging effects |
+| "jobless claims" / "initial claims" | ICSA | Weekly; leading indicator |
+
+### GDP and growth aliases
+| What user says | FRED Series | Notes |
+|---|---|---|
+| "GDP growth" | A191RL1Q225SBEA | Real GDP growth rate, annualized |
+| "real GDP" | GDPC1 | Inflation-adjusted GDP level |
+| "output gap" | GDPC1 vs GDPPOT | Running hot = above potential |
+| "industrial production" | INDPRO | Monthly proxy for manufacturing output |
+| "retail sales" | RSAFS | Monthly consumer spending proxy |
+
+### Interest rate aliases
+| What user says | FRED Series | Notes |
+|---|---|---|
+| "Fed funds rate" / "interest rate" / "policy rate" | DFF, FEDFUNDS | DFF is daily; FEDFUNDS is monthly average |
+| "10-year yield" / "10-year Treasury" | DGS10 | Benchmark long rate |
+| "2-year yield" | DGS2 | Most sensitive to Fed policy expectations |
+| "yield curve" | T10Y2Y (spread), DGS1MO–DGS30 (full curve) | Pull spread for quick read; full curve for chart |
+| "yield curve inversion" | T10Y2Y, T10Y3M | Negative = inverted; watch for recession signal |
+| "mortgage rate" | MORTGAGE30US | 30-year fixed; driven by 10-year yield |
+| "Fed balance sheet" / "QT" / "QE" | WALCL | Shrinking = quantitative tightening |
+
+### Market and financial condition aliases
+| What user says | Script/Series | Notes |
+|---|---|---|
+| "markets today" / "stock market" | `market_indicators.py` | Use for real-time data |
+| "VIX" / "fear index" | VIXCLS (FRED) or `market_indicators.py` ^VIX | Above 25 = elevated stress |
+| "credit spreads" | BAMLH0A0HYM2 or `market_indicators.py` HYG | HY spread; widening = tightening conditions |
+| "dollar" / "DXY" | DTWEXBGS (FRED) or `market_indicators.py` DX-Y.NYB | Strong dollar = tighter global conditions |
+| "oil price" | DCOILWTICO (FRED) or `market_indicators.py` CL=F | WTI crude |
+| "gold" | GOLDAMGBD228NLBM (FRED) or `market_indicators.py` GC=F | Inflation/stress hedge |
+
+---
+
+## Data Release Calendar
+
+Key recurring releases and their approximate timing. Use `nowcast_tracker.py --calendar`
+to get specific upcoming dates. This table gives the general rhythm.
+
+| Release | Agency | Timing | Impact | Key Series |
+|---|---|---|---|---|
+| Employment Situation ("Jobs Report") | BLS | First Friday of month | ⚡⚡⚡ VERY HIGH | PAYEMS, UNRATE |
+| Consumer Price Index (CPI) | BLS | ~13th of month | ⚡⚡⚡ VERY HIGH | CPIAUCSL, CPILFESL |
+| PCE Price Index | BEA | ~Last week of month | ⚡⚡⚡ VERY HIGH | PCEPILFE |
+| FOMC Meeting | Fed | 8× per year (~6-week intervals) | ⚡⚡⚡⚡ EXTREME | FEDFUNDS |
+| GDP (Advance) | BEA | Last week of Jan/Apr/Jul/Oct | ⚡⚡⚡ VERY HIGH | GDPC1 |
+| JOLTS | BLS | ~1st week of month (2-month lag) | ⚡⚡ HIGH | JTSJOL, JTSQUR |
+| Retail Sales | Census | ~15th of month | ⚡⚡ HIGH | RSAFS |
+| Producer Price Index (PPI) | BLS | ~14th of month | ⚡⚡ HIGH | PPIFIS |
+| ISM Manufacturing PMI | ISM | First business day of month | ⚡⚡ HIGH | (not in FRED) |
+| ISM Services PMI | ISM | ~3rd-5th business day | ⚡⚡ HIGH | (not in FRED) |
+| Housing Starts & Permits | Census/HUD | ~17th of month | ⚡ MODERATE | HOUST, PERMIT |
+| Initial Jobless Claims | DOL | Every Thursday (prior week) | ⚡ MODERATE | ICSA |
+| Consumer Sentiment (UMich) | U of Michigan | 2nd & 4th Friday | ⚡ MODERATE | UMCSENT |
+
+**Key rule of thumb:** Jobs (first Friday), CPI (~13th), PCE (~last week) are the three
+releases that most consistently move markets and shift Fed expectations.
+
+---
+
+## Interpretation Thresholds
+
+Quick reference for when a reading crosses into "notable" territory:
+
+| Indicator | Normal range | Warning | Alarm |
+|---|---|---|---|
+| Unemployment (UNRATE) | 3.5–4.5% | >5% | >6% |
+| Core PCE YoY (PCEPILFE) | 2–2.5% | >3% | >4% |
+| 10Y-2Y Spread (T10Y2Y) | +0.5% to +2% | Approaching 0 | Negative (inverted) |
+| VIX | 12–20 | 20–30 | >30 |
+| HY Credit Spread (BAMLH0A0HYM2) | 300–400 bps | 500–600 bps | >700 bps |
+| Initial Claims (ICSA) | 200–225K | 250–300K | >350K |
+| GDPNow estimate | 1.5–3% | 0–1% | Negative |
+| Financial Stress (STLFSI4) | Near 0 | >0.5 | >1.5 |
