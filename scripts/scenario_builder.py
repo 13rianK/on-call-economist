@@ -313,14 +313,37 @@ SCENARIO_TEMPLATES = {
 # DATA LOADING
 # ─────────────────────────────────────────────────────────────────────────────
 
+# FRED publishes these as levels (an index, dollars), but the templates above
+# compare them as growth rates. The value is the FRED "units" code for that rate:
+# pc1 = percent change from a year ago, pca = quarterly change at an annual rate.
+GROWTH_RATE_SERIES = {"CPILFESL": "pc1", "CES0500000003": "pc1", "GDPC1": "pca"}
+
+
+def to_template_units(series_id: str, series: pd.Series) -> pd.Series:
+    """Convert a raw FRED series to the units used in SCENARIO_TEMPLATES."""
+    unit = GROWTH_RATE_SERIES.get(series_id)
+    if unit:
+        months = 12 if unit == "pc1" else 3
+        # Match on dates, not row counts, so a missing month can't shift the base.
+        earlier = series.reindex(series.index - pd.DateOffset(months=months))
+        ratio = series / earlier.to_numpy()
+        rate = (ratio - 1) if unit == "pc1" else (ratio ** 4 - 1)
+        return (rate * 100).dropna()
+    if series_id == "T10Y2Y":
+        return series * 100  # percentage points to basis points
+    return series
+
 def load_fred_data(data_path: str) -> dict[str, pd.Series]:
     """Load FRED data JSON produced by fred_fetch.py."""
     with open(data_path) as f:
         raw = json.load(f)
+    raw = raw.get("series", raw)  # fred_fetch.py nests its series under this key
     series_dict = {}
     for series_id, info in raw.items():
+        units = "lin"
         if isinstance(info, dict) and "observations" in info:
             obs = info["observations"]
+            units = info.get("requested_units", "lin")
         elif isinstance(info, list):
             obs = info
         else:
@@ -338,7 +361,15 @@ def load_fred_data(data_path: str) -> dict[str, pd.Series]:
                 continue
         if records:
             idx, vals = zip(*records)
-            series_dict[series_id] = pd.Series(vals, index=pd.DatetimeIndex(idx)).sort_index()
+            series = pd.Series(vals, index=pd.DatetimeIndex(idx)).sort_index()
+            if units == "lin":
+                series = to_template_units(series_id, series)
+            elif units != GROWTH_RATE_SERIES.get(series_id):
+                print(f"  Warning: {series_id} was fetched with --units {units}, "
+                      f"which the scenarios can't use. Skipping it.", file=sys.stderr)
+                continue
+            if not series.empty:
+                series_dict[series_id] = series
     return series_dict
 
 
@@ -367,6 +398,9 @@ def fetch_fred_data(series_ids: list[str], api_key: str,
             if records:
                 idx, vals = zip(*records)
                 s = pd.Series(vals, index=pd.DatetimeIndex(idx)).sort_index()
+                s = to_template_units(sid, s)
+                if s.empty:
+                    continue
                 series_dict[sid] = s
                 print(f"  Fetched {sid}: {len(s)} observations", file=sys.stderr)
         except Exception as e:
@@ -385,6 +419,11 @@ def get_recent_direction(series: pd.Series, lookback_months: int = 6) -> tuple[s
     magnitude is the absolute change over the lookback window.
     """
     if series is None or len(series) < 2:
+        return "unknown", 0.0
+    # Average daily and weekly series by month, so the slope below always means
+    # "change per month" and one threshold works for every series.
+    series = series.resample("MS").mean().dropna()
+    if len(series) < 2:
         return "unknown", 0.0
     cutoff = series.index[-1] - pd.DateOffset(months=lookback_months)
     recent = series[series.index >= cutoff]
