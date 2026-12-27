@@ -92,6 +92,7 @@ def fetch_series(api_key, series_id, start_date=None, end_date=None, units=None)
         "series_id": series_id,
         "title": series_info.get("title", series_id),
         "units": series_info.get("units", ""),
+        "requested_units": units or "lin",
         "frequency": series_info.get("frequency", ""),
         "seasonal_adjustment": series_info.get("seasonal_adjustment", ""),
         "last_updated": series_info.get("last_updated", ""),
